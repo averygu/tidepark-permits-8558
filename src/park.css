@@ -215,3 +215,17 @@ dialog::backdrop{background:rgb(22 46 43 / .42);backdrop-filter:blur(3px)}
  .paper{border:none;box-shadow:none;padding:0!important}.facts dd,.facts dt,.log li{break-inside:avoid}
  .wrap{width:100%}.records,.docs{margin:auto}.headings{margin-bottom:10px}footer{font-size:11pt}}
 
+
+.pin:before{content:'';position:absolute;inset:-6px 0}
+@media(max-width:790px){.stamp{min-height:44px}.mapTitle .inline,.service .inline{min-height:39px}}
+@media(max-width:390px){.mapBox,.detail{padding:12px}.pin .mark{height:21px;width:21px}.pin{padding-block:1px}.pin[data-loc=B]{margin-top:4px}}
+@media print{
+ @page{margin:12mm 14mm;size:A4}
+ body{font-size:11pt}
+ .facts dt,.facts dd{padding:6px 0}
+ .line{margin:10px 0}
+ .paper{break-inside:auto}
+ .statushead h2,.paper>h2{break-after:avoid}
+ .log{margin-top:0}.log li{padding:8px 0}
+ footer{margin:14px 0 0;padding-top:12px;font-size:9pt}
+}

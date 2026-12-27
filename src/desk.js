@@ -18,6 +18,7 @@ const ico={
 };
 function icon(k){return `<span class="sym" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="${ico[k]}"/></svg></span>`}
 document.querySelectorAll('[data-icon]').forEach(b=>b.outerHTML=icon(b.dataset.icon));
+const editor=Array.from(crypto.getRandomValues(new Uint32Array(2))).join('-');
 const todayKey='tw-park-demo-'+D.version,journal=todayKey+'-journal',draft=todayKey+'-draft';
 const pad=v=>String(v).padStart(2,'0'),time=x=>pad(Math.floor(x/60))+':'+pad(x%60);
 const span=a=>a.map(time).join('–'),hours=p=>span([p.start,R.end(p)]),full=p=>span(R.interval(p));
@@ -28,7 +29,7 @@ const actions=(left,right)=>'<div class="actions">'+left+right+'</div>';
 const h=(title,step=0)=>`<div class="headings"><h1>${title}</h1>${step?'<ol class="steps" aria-label="办理进度">'+['选场地','备材料','确认申请'].map((s,i)=>`<li ${step===i+1?'aria-current="step"':step>i+1?'class="done"':''}><b>${i+1}</b>${s}</li>`).join('')+'</ol>':''}</div>`;
 const sites=D.sites,display={撤回:'已撤回',受理:'已受理',补正:'待补正'};
 const main=$('main'),dialog=$('panel');
-let volatile=false,broken=false,db=[],log=[],plan={...D.initial},docs={},ref=null,stage='pick',shown=null,alert='',busy=false,invalid=false,edited=false,draftBroken=false;
+let volatile=false,broken=false,db=[],log=[],plan={...D.initial},docs={},ref=null,stage='pick',shown=null,alert='',busy=false,edited=false,draftBroken=false,seenDraft=null;
 function read(){
  if(volatile)return;
  try{({db,log}=R.recover(localStorage.getItem(journal)));broken=false}
@@ -43,7 +44,7 @@ function startup(){
  if(volatile||broken)return;
  try{
   const s=localStorage.getItem(draft);if(!s)return;
-  const x=JSON.parse(s);
+  const x=JSON.parse(s);seenDraft=s;
   if(!R.request(x.plan)||!R.validRef(x.ref)||!['pick','papers','verify'].includes(x.stage))throw Error();
   if(x.ref&&!R.current(db,x.ref)){alert='上次编辑的办件已更新。请从「我的办件」查看最新版本。';return}
   plan=x.plan;docs=R.sanitize(plan,x.docs);ref=x.ref;stage=x.stage;edited=true;
@@ -55,12 +56,16 @@ function startup(){
 function save(){
  edited=true;
  if(volatile||broken||draftBroken||!['pick','papers','verify'].includes(stage))return;
- try{localStorage.setItem(draft,JSON.stringify({plan,docs,ref,stage}))}catch{draftBroken=true}
+ try{
+  const s=JSON.stringify({plan,docs,ref,stage,editor});
+  localStorage.setItem(draft,s);seenDraft=s
+ }catch{draftBroken=true}
 }
 function dropDraft(previous){
  if(!volatile&&!broken&&!draftBroken)try{
   const raw=localStorage.getItem(draft);
-  if(raw){const x=JSON.parse(raw);if(!previous||(R.eq(x.plan,previous.plan)&&JSON.stringify(x.ref)===JSON.stringify(previous.ref)&&JSON.stringify(x.docs)===JSON.stringify(previous.docs)))localStorage.removeItem(draft)}
+  if(raw&&raw===seenDraft){const x=JSON.parse(raw);if(!previous||(R.eq(x.plan,previous.plan)&&JSON.stringify(x.ref)===JSON.stringify(previous.ref)&&JSON.stringify(x.docs)===JSON.stringify(previous.docs)))localStorage.removeItem(draft)}
+  seenDraft=null
  }catch{draftBroken=true}
 }
 function note(s){$('announce').textContent=s}
@@ -290,18 +295,36 @@ function confirmLeave(action,doit){
  pop('将替换当前草稿',`<p>继续后，最近填写但尚未提交的草稿会被替换。已提交的申请保持不变。</p>${actions(btn('close','保留草稿','secondary'),btn('overwrite',action,'act','overwrite'))}`);
  $('overwrite').onclick=()=>{dialog.close();doit()}
 }
+let sizeEdit=null;
+main.addEventListener('focusin',e=>{if(e.target.id==='size')sizeEdit={field:e.target,plan,docs}});
 main.addEventListener('input',e=>{
  const t=e.target;
  if(t.id==='size'){
   const ok=t.value!==''&&Number.isInteger(t.valueAsNumber)&&t.valueAsNumber>=1&&t.valueAsNumber<=200;
   t.setCustomValidity(ok?'':'请输入 1 到 200 的整数');t.setAttribute('aria-invalid',String(!ok));
-  if($('toDocs'))$('toDocs').disabled=true
+  if(ok){alert='';setSize(t);bar()}
+  else if($('toDocs'))$('toDocs').disabled=true
  }
 });
+function updateOptions(){
+ const staged=document.createElement('div');staged.innerHTML=form();
+ for(const k of ['.work','.service'])main.querySelector(k).replaceWith(staged.querySelector(k))
+}
 function setSize(t){
- if(!t.checkValidity()){t.value=plan.size;t.setCustomValidity('');t.removeAttribute('aria-invalid');alert='人数请填 1 到 200 之间的整数。已保留原人数。';bar();if($('toDocs'))$('toDocs').disabled=plan.start===null||broken;return}
+ const base=sizeEdit?.field===t?sizeEdit:null;
+ if(!t.checkValidity()){
+  if(base&&plan!==base.plan){plan=base.plan;docs=base.docs;read();save();updateOptions()}
+  t.value=plan.size;t.setCustomValidity('');t.removeAttribute('aria-invalid');
+  alert='人数请填 1 到 200 之间的整数。已保留原人数。';bar();
+  if($('toDocs'))$('toDocs').disabled=plan.start===null||broken;
+  return
+ }
  const size=t.valueAsNumber;
- if(size!==plan.size)choice({...plan,size,start:null},'size');else if($('toDocs'))$('toDocs').disabled=plan.start===null||broken
+ if(size!==plan.size){
+  const n=base?.plan.size===size?base.plan:{...plan,size,start:null};
+  alert='';read();plan=n;docs=R.sanitize(plan,base?base.docs:docs);
+  save();bar();updateOptions();note(size+' 人。'+$('available').textContent)
+ }else if($('toDocs'))$('toDocs').disabled=plan.start===null||broken
 }
 main.addEventListener('keydown',e=>{if(e.target.id==='size'&&e.key==='Enter'){e.preventDefault();setSize(e.target);$('size')?.blur()}});
 main.addEventListener('change',e=>{
@@ -323,7 +346,7 @@ document.addEventListener('click',e=>{
  if(act==='list'){list();return}
  if(act==='home'||act==='resume'){read();alert='';chooseAgain();return}
  if(act==='fresh'){confirmLeave('新建申请',fresh);return}
- if(act==='reset'){choice({...D.initial},'reset');return}
+ if(act==='reset'){docs={};choice({...D.initial},'reset');return}
  if(act==='files'){read();alert='';go('files',false);return}
  if(act==='pick'){alert='';go('pick');return}
  if(act==='toggle')choice({...plan,[field]:!plan[field],start:null},field);
