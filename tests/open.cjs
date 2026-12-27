@@ -17,6 +17,14 @@ const open=async(p,loc=url)=>{
 };
 const shot=async(p,n)=>{await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:path.join(out,n+'.png'),fullPage:true})};
 async function fit(p,tag){
+ const conflict=await p.evaluate(()=>{
+  const map=document.querySelector('.map').getBoundingClientRect();
+  const labels=[...document.querySelectorAll('.pin,.compass,.gate')].map(n=>[n.textContent,n.getBoundingClientRect()]);
+  return labels.filter(([name,b],i)=>b.left<map.left-.5||b.top<map.top-.5||b.bottom>map.bottom+.5||b.right>map.right+.5||
+   labels.some(([,r],j)=>j!==i&&r.left<b.right&&b.left<r.right&&r.top<b.bottom&&b.top<r.bottom)).map(p=>p[0])
+ });
+ assert.deepEqual(conflict,[],tag+' map labels');
+
  const issues=await p.evaluate(()=>[...document.querySelectorAll('html,header,main,section,.paper,button,nav,.criteria,dialog,[class="field"],dd,.map-key,.map,.steps')].filter(t=>t.clientWidth&&t.scrollWidth>t.clientWidth+2).map(t=>[t.id||t.className||t.nodeName,t.scrollWidth,t.clientWidth]));
  if(issues.length)console.log(tag,issues);
  assert.equal(issues.length,0)

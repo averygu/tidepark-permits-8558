@@ -229,3 +229,14 @@ dialog::backdrop{background:rgb(22 46 43 / .42);backdrop-filter:blur(3px)}
  .log{margin-top:0}.log li{padding:8px 0}
  footer{margin:14px 0 0;padding-top:12px;font-size:9pt}
 }
+
+/* Gate text stays readable at phone width, separately from the scaled park plan. */
+.map{container-type:inline-size}
+.gate{position:absolute;pointer-events:none;transform:translate(-50%,-50%);color:#143e33;font-size:clamp(11px,2.4cqw,14px);font-weight:710;line-height:1.08;letter-spacing:.02em;white-space:nowrap;text-shadow:-1.5px 0 #fff8dc,1.5px 0 #fff8dc,0 1.5px #fff8dc,0 -1.5px #fff8dc,1px 1px #fff8dc,-1px -1px #fff8dc,1px -1px #fff8dc,-1px 1px #fff8dc}
+.gw{left:6.6%;top:65.8%}.gn{left:29%;top:15.8%}.gs{left:34.5%;top:94%}.ge{left:93%;top:57%}
+@container (min-width:440px){.gn{left:25.6%;top:7.6%}.ge{left:94%;top:43%}.gs{left:39%;top:87%}}
+#compare{margin-top:12px}
+#compare table{width:100%;border-collapse:collapse;font-size:.79rem;font-variant-numeric:tabular-nums;line-height:1.4;table-layout:fixed}
+#compare td,#compare th{padding:7px 0;text-align:left;border-bottom:1px solid var(--line)}
+#compare th{font-weight:610;color:var(--muted)}#compare td{white-space:nowrap}
+#nextHold{margin:.2rem 0 .3rem}

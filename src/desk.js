@@ -91,7 +91,10 @@ function form(){
  </section>
  <div class="work">
  <section class="paper mapBox"><div class="broad mapTitle"><h2>澄湾公园</h2>${btn('list',icon('list')+'场地列表','inline','list')}</div>
- <div class="map" aria-label="公园示意图，在图上选择场地">${PARK}${sites.map(s=>{
+ <div class="map" aria-label="公园示意图，在图上选择场地">${PARK}
+ <span class="gate gw">西门</span><span class="gate gn">北门</span>
+ <span class="gate gs">南门</span><span class="gate ge">东门</span>
+ ${sites.map(s=>{
  const q=R.timetable(db,{...plan,site:s.id},ref?.id);
  return btn('site','<span class="mark">'+s.id+'</span><span>'+s.name+'</span>','pin','pin'+s.id,press(plan.site===s.id)+` data-loc="${s.id}" data-ok="${q.starts.length?'yes':'no'}" style="left:${s.point[0]}%;top:${s.point[1]}%" aria-label="${s.id} ${s.name}，${q.starts.length?'可选 '+q.starts.length+' 个时刻':'无匹配时刻'}"`)
  }).join('')}
@@ -113,11 +116,17 @@ function availability(){
  let picker='';
  if(n){
   picker=`<div class="broad"><h3>活动开始时间</h3><span class="small">提前 ${ev.setup} 分钟布场${ev.clear?'，撤场 '+ev.clear+' 分钟':''}</span></div>
-  <div class="slots">${table.starts.map(t=>btn('hour',time(t),'stamp','start'+t,press(t===plan.start)+' data-t="'+t+'"')).join('')}</div>
-  <div class="selection">${ok?`<strong>活动 ${hours(plan)}</strong><p>含布撤场占用 ${full(plan)} · 免费办理</p>`:`<p>点选开始时间。最早可于 ${time(table.starts[0])} 开始，含布撤场占用 ${full({...plan,start:table.starts[0]})}。</p>`}</div>`
+  <div class="slots">${table.starts.map(t=>{
+   const opt={...plan,start:t};
+   return btn('hour',time(t),'stamp','start'+t,press(t===plan.start)+' data-t="'+t+'" aria-label="活动 '+hours(opt)+'，含布撤场占用 '+full(opt)+'"')
+  }).join('')}</div>
+  ${n>1?`<details id="compare"><summary>对照全部 ${n} 个时段</summary>
+   <table><thead><tr><th scope="col">活动时间</th><th scope="col">含布撤场占用</th></tr></thead>
+   <tbody>${table.starts.map(t=>{const opt={...plan,start:t};return `<tr><td>${hours(opt)}</td><td>${full(opt)}</td></tr>`}).join('')}</tbody></table></details>`:''}
+  <div class="selection">${ok?`<strong>活动 ${hours(plan)}</strong><p>含布撤场占用 ${full(plan)} · 免费办理</p>`:`<p>${n>1?'最早一档':'可选活动'} ${hours({...plan,start:table.starts[0]})}，含布撤场占用 ${full({...plan,start:table.starts[0]})}。点选上方时刻继续。</p>`}</div>`
  }else{
   const rec=R.nearest(db,plan,ref?.id);
-  picker=`<div class="bad"><h3>暂时无法安排</h3>${table.rules.map(r=>'<p>'+r+'</p>').join('')}</div>${rec?`<h3>之后最早可办</h3><p id="nextFit">${destination(rec)}</p>${btn('suggest','选用这个时段 '+icon('right'),'inline','suggest')}`:`<p id="none">从所选日期至 4 月 22 日没有匹配时段。可试试其他日期或改动上方条件。</p>`}`
+  picker=`<div class="bad"><h3>暂时无法安排</h3>${table.rules.map(r=>'<p>'+r+'</p>').join('')}</div>${rec?`<h3>之后最早可办</h3><p id="nextFit">${destination(rec)}</p><p class="small" id="nextHold">含布撤场占用 ${full(rec)}</p>${btn('suggest','选用这个时段 '+icon('right'),'inline','suggest')}`:`<p id="none">从所选日期至 4 月 22 日没有匹配时段。可试试其他日期或改动上方条件。</p>`}`
  }
  return `<div class="broad"><div class="row"><span class="mark big">${s.id}</span><h2>${s.name}</h2></div><span id="available" class="tag${n?'':' no'}">${n?n+' 个可选时刻':'条件不符'}</span></div>
  <div class="labels"><span>容纳 ${s.max} 人</span><span>${s.access?'无台阶入口':'入口有台阶'}</span><span>${s.sound?'允许限时扩音':'不可扩音'}</span></div>

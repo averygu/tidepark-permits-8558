@@ -49,7 +49,14 @@ async function fit(p,tag){
   const ctx=await b.newContext({viewport:{width:w,height:900},hasTouch:mobile,isMobile:mobile,offline:true,acceptDownloads:true}),p=await page(ctx);
   const hit=s=>mobile?p.tap(s):p.click(s);
   const number=async x=>{await p.fill('#size',String(x));await p.locator('#size').press('Enter')};
-  await has(p,'#cache',/仅存本机/);await fit(p,'initial');await area(p);
+  await has(p,'#cache',/仅存本机/);
+  await has(p,'.selection',/09:00–10:30.+08:30–11:00/);
+  if(w===1440){
+   for(let i=0;i<8&&!await p.locator('[data-act=guide]').first().evaluate(el=>el===document.activeElement);i++)await p.keyboard.press('Tab');
+   assert(await p.locator('[data-act=guide]').first().evaluate(el=>el===document.activeElement&&el.matches(':focus-visible')));
+   await p.keyboard.press('Enter');await has(p,'dialog',/17 日/);await p.keyboard.press('Escape');
+   assert(await p.locator('[data-act=guide]').first().evaluate(el=>el===document.activeElement))
+  }await fit(p,'initial');await area(p);
   await hit('#zoom');await area(p);await fit(p,'large');await hit('#zoom');
   await hit('[data-act=guide]');await has(p,'dialog',/17 日/);await p.keyboard.press('Escape');assert(!(await p.isVisible('dialog')));
   await number(0);assert.equal(await p.inputValue('#size'),'36');await has(p,'#alert',/1 到 200/);
@@ -58,10 +65,17 @@ async function fit(p,tag){
   await number(141);await has(p,'#none',/没有匹配/);assert(await p.isDisabled('#toDocs'));await fit(p,'oversize');
   await hit('#reset');await hit('#pinB');await has(p,'.bad',/台阶/);
   await hit('#access');assert.equal(await p.locator('.stamp').count(),8);
+  await hit('#compare summary');assert.equal(await p.locator('#compare tbody tr').count(),8);
+  const labels=await p.locator('.stamp').evaluateAll(a=>a.map(x=>x.getAttribute('aria-label')));
+  for(let i=0;i<8;i++){
+   let [event,occupancy]=await p.locator('#compare tbody tr').nth(i).locator('td').allTextContents();
+   assert.equal(labels[i],'活动 '+event+'，含布撤场占用 '+occupancy)
+  }
+  await fit(p,'comparison');await hit('#compare summary');
   await hit('#pinD');await has(p,'.bad',/不足/);await hit('#list');await has(p,'dialog',/场地/);await hit('#listC');
   await p.selectOption('#kind','stage');await number(61);await hit('#amp');
   await has(p,'.bad',/需 4 个/);await has(p,'#nextFit',/18 日.+水阶剧场.+10:00/);
-  await fit(p,'amp');if(w===390)await shot(p,'390-recommended');
+  await has(p,'#nextHold',/09:00–12:00/);await fit(p,'amp');if(w===390)await shot(p,'390-recommended');
   await hit('#suggest');assert.equal(await p.locator('.stamp').count(),1);await has(p,'.selection',/09:00–12:00/);
   await fit(p,'selection');if(w===1440)await shot(p,'1440-stage');
   await hit('#toDocs');assert.equal(await p.locator('[data-paper]').count(),5);
