@@ -1,0 +1,50 @@
+{
+  "version": "151.0.7922.34",
+  "pw": "1.62.1",
+  "checks": [
+    {
+      "width": 1440,
+      "versions": [
+        "待补正",
+        "已受理",
+        "已受理",
+        "已撤回"
+      ]
+    },
+    {
+      "width": 390,
+      "versions": [
+        "待补正",
+        "已受理",
+        "已受理",
+        "已撤回"
+      ]
+    },
+    {
+      "width": 320,
+      "versions": [
+        "待补正",
+        "已受理",
+        "已受理",
+        "已撤回"
+      ]
+    },
+    {
+      "width": 820,
+      "versions": [
+        "待补正",
+        "已受理",
+        "已受理",
+        "已撤回"
+      ]
+    }
+  ],
+  "crossTabDraft": "untouched by idle tab",
+  "double": "one only",
+  "concurrent": "one accepted, opposing request refused, stale revision refused after withdrawal",
+  "noStorage": "session only",
+  "damaged": "preserved",
+  "reopen": "application and unfinished draft restored after closing engine",
+  "errors": [],
+  "remote": []
+}
